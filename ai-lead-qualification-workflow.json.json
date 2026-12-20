@@ -1,0 +1,455 @@
+{
+  "name": "hot leads",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Lead Form",
+        "formDescription": "Fill this form to get in touch",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "company"
+            },
+            {
+              "fieldLabel": "budget"
+            },
+            {
+              "fieldLabel": "message",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        80,
+        64
+      ],
+      "id": "b2c0e66e-0496-47fe-9bd4-6674c5146ce2",
+      "name": "On form submission",
+      "webhookId": "d7e43ff4-e4ee-429f-b03e-17d9f985b842"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a sales assistant. Analyze this lead and reply ONLY in JSON:\n{\"score\": 1-10, \"category\": \"Hot\" | \"Warm\" | \"Cold\", \"summary\": \"one line\", \"reply\": \"short friendly follow-up email\"}\n\nName: {{ $json.name }}\nCompany: {{ $json.company }}\nBudget: {{ $json.budget }}\nMessage: {{ $json.message }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        640,
+        64
+      ],
+      "id": "3ed74d0f-0d55-4123-81c0-a89027d89d39",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "MtNSgg7BCzebJZXI",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json;\nlet data;\n\nif (raw.score !== undefined) {\n  data = raw;\n} else {\n  let text = raw.content?.parts?.[0]?.text || raw.text || raw.output || JSON.stringify(raw);\n  text = String(text).replace(/```json|```/g, '').trim();\n  data = JSON.parse(text);\n}\n\nconst form = $('On form submission').item.json;\n\nreturn {\n  json: {\n    name: form.name,\n    email: form.email,\n    company: form.company,\n    score: data.score,\n    category: data.category,\n    summary: data.summary,\n    reply: data.reply\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        64
+      ],
+      "id": "722cfefe-47ed-466c-a665-b79147844406",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "companyName": "={{ $json.company }}",
+          "firstName": "={{ $json.name }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        304
+      ],
+      "id": "b4d13b8a-1fe3-4bc7-9375-fae5dfdfc5ba",
+      "name": "Create or update a contact",
+      "retryOnFail": true,
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "gemwl4umAM45dVLU",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Code in JavaScript').item.json.email }}",
+        "subject": "=Thanks for reaching out, {{ $('Code in JavaScript').item.json.name }}!",
+        "emailType": "text",
+        "message": "={{ $('Code in JavaScript').item.json.reply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        304
+      ],
+      "id": "3ee69631-8134-45c9-8ead-ba2cbefcd214",
+      "name": "Send a message",
+      "webhookId": "96c885a1-0660-4a19-a664-99adb0504778",
+      "retryOnFail": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FJaRcTkJv2t22uvq",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1A-Flrrs37484ieyxlIbEOXtbQIe_5a9IUHvah2-7uvw",
+          "mode": "list",
+          "cachedResultName": "Lead Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1A-Flrrs37484ieyxlIbEOXtbQIe_5a9IUHvah2-7uvw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1A-Flrrs37484ieyxlIbEOXtbQIe_5a9IUHvah2-7uvw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.toFormat('yyyy-MM-dd') }}",
+            "Name": "={{ $('Code in JavaScript').item.json.name }}",
+            "Email": "={{ $('Code in JavaScript').item.json.email }}",
+            "Score": "={{ $('Code in JavaScript').item.json.score }}",
+            "Category ": "={{ $('Code in JavaScript').item.json.category }}",
+            "Status": "Email Sent"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category ",
+              "displayName": "Category ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        576
+      ],
+      "id": "4a1bddd4-7727-4149-867b-0b4c2b856b59",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7LV45eCiJXXk4ubt",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d038f459-2efc-4e66-b896-1c963f179d1d",
+              "leftValue": "={{ $('Code in JavaScript').item.json.category }}",
+              "rightValue": "Hot",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        576
+      ],
+      "id": "2f002d27-b89c-4e26-960b-e13be861e4e7",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CFYA29EQ3",
+          "mode": "list",
+          "cachedResultName": "hot_leads"
+        },
+        "text": "=🔥 NEW HOT LEAD!  Name: {{ $('Code in JavaScript').item.json.name }} Company: {{ $('Code in JavaScript').item.json.company }} Email: {{ $('Code in JavaScript').item.json.email }}  Score: {{ $('Code in JavaScript').item.json.score }}/10 Category: {{ $('Code in JavaScript').item.json.category }}  Summary: {{ $('Code in JavaScript').item.json.summary }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        720,
+        560
+      ],
+      "id": "f16225ba-f681-4f94-ab3b-244b0275f90c",
+      "name": "Send a message1",
+      "webhookId": "bd324bfa-dc16-4985-8180-00c76cb44514",
+      "credentials": {
+        "slackApi": {
+          "id": "lxwbmtXcrRSS4VNO",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "operation": "search",
+        "limit": 1,
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "=email|string",
+                    "value": "={{ $json.email }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        64
+      ],
+      "id": "a8e7aa78-c90b-4183-aeba-4436cdf3fd95",
+      "name": "Search contacts",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "gemwl4umAM45dVLU",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Search contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create or update a contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or update a contact": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search contacts": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "77773230-aa73-4ce1-af5a-db76a566464c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ed2f18940b07a177b6c948ab74ed91360f8d1b38d37692881b824b1535053bee"
+  },
+  "nodeGroups": [],
+  "id": "syDxjRYaHQZh2i54",
+  "tags": []
+}

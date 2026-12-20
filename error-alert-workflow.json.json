@@ -1,0 +1,71 @@
+{
+  "name": "CRM Error Alerts",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        -16
+      ],
+      "id": "abdfaebd-1b1c-441a-be57-67c0a204cb1c",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CFYA29EQ3",
+          "mode": "list",
+          "cachedResultName": "hot_leads"
+        },
+        "text": "=🚨 CRM WORKFLOW ERROR!  Workflow: {{ $json.workflow.name }}  Failed Node: {{ $json.execution.lastNodeExecuted }}  Error Details: {{ $json.execution.error.message }}  Please check the workflow.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        -64,
+        -16
+      ],
+      "id": "383389ae-9136-4c34-ac22-1e333323778e",
+      "name": "Send a message",
+      "webhookId": "ce369745-2f52-4399-82f5-972939b8d2a5",
+      "credentials": {
+        "slackApi": {
+          "id": "lxwbmtXcrRSS4VNO",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "800fb4f0-4605-4d40-8cc3-832333b9b13b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ed2f18940b07a177b6c948ab74ed91360f8d1b38d37692881b824b1535053bee"
+  },
+  "nodeGroups": [],
+  "id": "pMjwdnLJddJYWVeO",
+  "tags": []
+}
